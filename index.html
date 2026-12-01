@@ -199,7 +199,15 @@ h1.gold-title{ font-family:'Black Han Sans',sans-serif; font-weight:400; letter-
 #themeBtn[hidden]{ display:none }
 .answer{ margin-top:8px !important }
 .answer .q{ font-size:clamp(1.1rem,min(2.6vw,3.4vh),1.6rem) !important }
-#openBtn, #hintBtn, #revealBtn{ display:none !important }
+#openBtn, #hintBtn{ display:none !important }
+.bigans{ position:absolute; left:50%; bottom:6%; transform:translate(-50%,20px) scale(.8); opacity:0; pointer-events:none; z-index:5;
+  display:flex; flex-direction:column; align-items:center; gap:2px; padding:10px 28px 14px; border-radius:22px; max-width:92%;
+  background:rgba(255,255,255,.93); border:3px solid #e6879f; box-shadow:0 10px 30px rgba(184,76,103,.35);
+  transition:opacity .35s ease .25s, transform .45s cubic-bezier(.2,1.5,.4,1) .25s }
+.bigans small{ font-size:clamp(13px,1.6vw,18px); color:#c4546f; font-weight:700; letter-spacing:.2em }
+.bigans b{ font-family:'Black Han Sans',sans-serif; font-weight:400; font-size:clamp(30px,6vw,64px); line-height:1.1; color:#c4546f; text-align:center; word-break:keep-all }
+.frame.solved .bigans{ opacity:1; transform:translate(-50%,0) scale(1) }
+#revealBtn{ background:linear-gradient(180deg,#f0a0b6,#c4546f) !important; color:#fff !important; border:none !important }
 .brand100{ position:relative }
 .timer100[hidden]{ display:none }
 .timer100{ display:flex; align-items:center; gap:6px; margin-left:clamp(6px,1.2vw,14px); padding:4px 16px; border-radius:999px; cursor:pointer;
@@ -241,6 +249,7 @@ html:root{ --over: 300px; --board: clamp(240px, min(88vw, calc(100vh - var(--ove
       <div class="board" id="board">
         <img id="pic" alt="" decoding="sync">
         <svg class="tiles" id="tiles" viewBox="0 0 100 100" preserveAspectRatio="none" role="group" aria-label="가려진 퍼즐 조각들. 누르면 열립니다"></svg>
+        <div class="bigans" id="bigAns" aria-hidden="true"><small>정답</small><b id="bigAnsName"></b></div>
       </div>
     </div>
   </section>
@@ -487,6 +496,7 @@ function reveal(){
     b.classList.add('open'); b.setAttribute('aria-hidden', 'true');
   }
   order = [];
+  document.getElementById('bigAnsName').textContent = cur.n;
   frameEl.classList.add('solved');
   past.push(cur.n); if (past.length > MAX_CHIPS) past = past.slice(-MAX_CHIPS);
   revealedAt = performance.now();
