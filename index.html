@@ -200,6 +200,20 @@ h1.gold-title{ font-family:'Black Han Sans',sans-serif; font-weight:400; letter-
 .answer{ margin-top:8px !important }
 .answer .q{ font-size:clamp(1.1rem,min(2.6vw,3.4vh),1.6rem) !important }
 #openBtn, #hintBtn, #revealBtn{ display:none !important }
+.brand100{ position:relative }
+.timer100[hidden]{ display:none }
+.timer100{ display:flex; align-items:center; gap:6px; margin-left:clamp(6px,1.2vw,14px); padding:4px 16px; border-radius:999px; cursor:pointer;
+  background:linear-gradient(180deg,#fff,#fff4f7); border:2.4px solid var(--rose-line); box-shadow:0 6px 16px rgba(204,92,119,.25);
+  font-family:'Black Han Sans',sans-serif; font-size:clamp(28px,4.4vw,48px); color:var(--rose-deep); line-height:1; min-width:3.2em; justify-content:center }
+.timer100 .tlabel{ font-size:.6em }
+.timer100.warn{ animation:tpulse .5s ease-in-out infinite alternate; color:#e0335a }
+.timer100.done{ background:var(--rose-deep); color:#fff }
+@keyframes tpulse{ to{ transform:scale(1.12) } }
+.tbtns{ display:flex; gap:4px }
+/* 100회: 퍼즐판 크게 — 판 말고 나머지 높이를 줄여 계산 */
+html:root{ --over: 300px; --board: clamp(240px, min(88vw, calc(100vh - var(--over))), 980px) }
+@media (max-height:840px){ html:root{ --over: 270px } }
+.stage{ margin-top:6px !important }
 .answer{ min-height:0 !important; padding:6px 14px !important }
 .answer .hint{ font-size:clamp(1.3rem,min(3vw,4vh),2rem) !important }
 .answer .meta{ font-size:clamp(.95rem,1.4vw,1.1rem) !important }
@@ -214,7 +228,7 @@ h1.gold-title{ font-family:'Black Han Sans',sans-serif; font-weight:400; letter-
 <main class="page">
   <header class="site-head">
     <div class="brand100"><img class="bi" src="logo100.png" alt="오늘의 꽃">
-    <div class="tw"><span class="badge100">100회 특별</span><h1 class="gold-title">100조각 맞히기</h1></div></div>
+    <div class="tw"><span class="badge100">100회 특별</span><h1 class="gold-title">100조각 맞히기</h1></div><div class="timer100" id="timerBox" hidden><span class="tlabel">⏱</span><span id="timerNum">10</span></div></div>
     <div class="tools">
       <button class="icon-btn" id="themeBtn" hidden type="button" aria-pressed="false" aria-label="나이트 모드 켜기">🌙</button>
       <button class="icon-btn" id="muteBtn" type="button" aria-pressed="false" aria-label="소리 끄기">🔊</button>
@@ -236,6 +250,11 @@ h1.gold-title{ font-family:'Black Han Sans',sans-serif; font-weight:400; letter-
     <button class="btn btn-sub" id="hintBtn" type="button">힌트</button>
     <button class="btn btn-sub" id="revealBtn" type="button">정답 공개</button>
     <button class="btn btn-sub" id="nextBtn" type="button">다음 문제</button>
+    <div class="tbtns" role="group" aria-label="타이머">
+      <button class="btn btn-sub" type="button" data-sec="10">⏱ 10초</button>
+      <button class="btn btn-sub" type="button" data-sec="30">⏱ 30초</button>
+      <button class="btn btn-sub" type="button" data-sec="60">⏱ 1분</button>
+    </div>
     <form class="numgo" id="numForm" autocomplete="off">
       <input id="numIn" type="number" min="1" max="100" inputmode="numeric" placeholder="번호" aria-label="열 조각 번호 (1~100)">
       <button class="btn btn-main" type="submit">열기</button>
@@ -247,7 +266,7 @@ h1.gold-title{ font-family:'Black Han Sans',sans-serif; font-weight:400; letter-
 
   <p class="foot">
     <kbd>스페이스</kbd> 한 칸 열기 · <kbd>H</kbd> 힌트 · <kbd>Enter</kbd> 정답 공개 → 다음 문제 ·
-    <kbd>M</kbd> 소리 · <kbd>F</kbd> 전체화면 &nbsp;|&nbsp; 조각을 직접 눌러도 열립니다
+    <kbd>M</kbd> 소리 · <kbd>F</kbd> 전체화면 · 타이머 숫자를 누르면 멈춤 &nbsp;|&nbsp; 조각을 직접 눌러도 열립니다
   </p>
 </main>
 
@@ -600,6 +619,28 @@ numForm.addEventListener('submit', function(e){
   if (v >= 1 && v <= N * N) openTile(v - 1);
   numIn.value = ''; numIn.focus();
 });
+
+/* ---------- 100회: 타이머 (누르면 상단에 카운트다운) ---------- */
+var timerBox = document.getElementById('timerBox'), timerNum = document.getElementById('timerNum'), tId = null, tEnd = 0;
+function stopTimer(hide){ clearInterval(tId); tId = null; if (hide) timerBox.hidden = true; }
+function startTimer(sec){
+  ensureAudio(); stopTimer(false); tEnd = Date.now() + sec * 1000;
+  timerBox.hidden = false; timerBox.classList.remove('done', 'warn');
+  var last = -1;
+  function tick(){
+    var left = Math.max(0, Math.ceil((tEnd - Date.now()) / 1000));
+    if (left !== last){ last = left; timerNum.textContent = left;
+      timerBox.classList.toggle('warn', left <= 3 && left > 0);
+      if (left <= 3 && left > 0 && actx) tone(880, actx.currentTime, 0.12, 0.12); }
+    if (left === 0){ stopTimer(false); timerNum.textContent = '땡!'; timerBox.classList.add('done');
+      if (actx){ var t = actx.currentTime; tone(523.25, t, 0.2, 0.5); tone(392, t + 0.18, 0.2, 0.7); }
+      setTimeout(function(){ if (!tId) timerBox.hidden = true; }, 3000); }
+  }
+  tick(); tId = setInterval(tick, 100);
+}
+var tbs = document.querySelectorAll('.tbtns button');
+for (var ti = 0; ti < tbs.length; ti++) tbs[ti].addEventListener('click', function(){ startTimer(+this.getAttribute('data-sec')); this.blur(); });
+timerBox.addEventListener('click', function(){ stopTimer(true); });
 
 /* ---------- 시작 ---------- */
 muted = lsGet(LS.mute) === '1';
